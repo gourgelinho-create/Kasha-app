@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KASHA PAY - ADMIN</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial;background:#0a2a4a;padding:16px;color:#0a2540}
+.card{background:#fff;border-radius:20px;padding:22px;margin-bottom:14px}
+h1{text-align:center;font-size:32px;margin:0}h1 span{color:#f97316}
+.logo-sub{text-align:center;font-size:13px;opacity:.7;margin:4px 0 0}
+h2{margin:0 0 10px}
+input,select,button{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;margin:8px 0;font-size:16px}
+button{background:#0a2540;color:#fff;font-weight:900;border:none}button.orange{background:#f97316}button.green{background:#16a34a}button.red{background:#dc2626}button.sec{background:#e2e8f0;color:#0a2540}
+label{font-weight:bold;display:block;text-align:center}.msg{color:#dc2626;text-align:center;min-height:20px}.ok{color:#16a34a}
+table{width:100%;border-collapse:collapse;display:block;overflow-x:auto;white-space:nowrap}td,th{padding:8px;border-bottom:1px solid #eee;font-size:13px;text-align:left}
+.small{font-size:13px;opacity:.8;text-align:center}
+.chave{background:#f1f5f9;border:2px dashed #0a2540;border-radius:12px;padding:14px;text-align:center;font-weight:900;font-size:18px;word-break:break-all;margin:10px 0}
+.badge{display:inline-block;padding:6px 12px;border-radius:20px;font-size:12px;font-weight:900;color:#fff}
+.badge-dono{background:#f97316}.badge-colab{background:#16a34a}
+/* ===== ESTILO BINANCE / BYBIT ===== */
+.topo-admin{display:none;align-items:center;gap:8px;padding:12px;background:#0a2540;color:#fff;border-radius:16px;margin-bottom:12px;position:sticky;top:8px;z-index:99}
+.topo-admin.visivel{display:flex}
+.topo-admin .logo{flex:1;font-weight:900;font-size:15px;white-space:nowrap}
+.topo-admin button{width:auto;margin:0;padding:10px 14px;font-size:13px;border-radius:12px;white-space:nowrap}
+#btnDefinicoesTopo{background:#1e3a5f}
+#btnSairTopo{background:#e11d48}
+.menu-mosaico{display:none;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.menu-mosaico.visivel{display:grid}
+.menu-mosaico button{background:#fff;color:#0a2540;border:none;border-radius:18px;padding:18px 10px;font-weight:900;font-size:14px;margin:0}
+.menu-mosaico button span{display:block;font-size:26px;margin-bottom:6px}
+.menu-mosaico button.ativo{background:#f97316;color:#fff}
+.aba{display:none}.aba.ativa{display:block}
+.info-papel{background:#fff;border-radius:16px;padding:12px;margin-bottom:12px;text-align:center;font-weight:900}
+</style>
+</head>
+<body>
+
+<!-- TOPO - SÓ DEPOIS DO LOGIN -->
+<div class="topo-admin" id="topoAdmin">
+  <div class="logo">💳 KASHA PAY ADMIN</div>
+  <button id="btnSairTopo" onclick="sairAdmin()">🚪 Sair</button>
+</div>
+
+<!-- MOSAICO - ESTILO BINANCE -->
+<div class="menu-mosaico" id="menuMosaico">
+  <button onclick="abrirAba('taxas',this)" class="ativo"><span>💰</span>Taxas / Cash-In</button>
+  <button onclick="abrirAba('gerar',this)"><span>✨</span>Gerar Licença</button>
+  <button onclick="abrirAba('licencas',this)"><span>📄</span>Licenças</button>
+ <button id="btnColaborador" onclick="abrirAba('colaborador',this)"><span>👤</span>Colaborador</button>
+</div>
+
+<!-- LOGIN -->
+<div id="telaTrava" class="card">
+<h1>KASHA <span>PAY</span></h1>
+<p class="logo-sub">ADMIN - Só equipa autorizada</p>
+<br>
+<label>Código de Acesso</label>
+<input id="pinAdmin" type="password" inputmode="numeric" maxlength="6">
+<button onclick="entrarAdmin()">ENTRAR</button>
+<p id="msgTrava" class="msg"></p>
+<p class="small">Dono: usa o código mãe<br>Colaborador: usa o código de colaborador que o dono deu</p>
+</div>
+
+<!-- CONTEÚDO DO ADMIN -->
+<div id="conteudoAdmin" style="display:none">
+
+<div class="info-papel"><span id="badgePapel" class="badge badge-dono">DONO</span> <span id="nomePapel"></span></div>
+
+<!-- ABA TAXAS -->
+<div id="aba-taxas" class="aba ativa">
+<div id="painelTaxasCashIn" class="card" style="background:#0a2540;color:#fff">
+  <h2>💰 Minhas Taxas P2P</h2>
+  <p>Total ganho: <b id="totalTaxasDono" style="color:#f97316;font-size:24px">0 Kz</b></p>
+  <button onclick="verTaxas()" style="background:#f97316">ATUALIZAR TAXAS</button>
+  <div id="listaTaxas" style="margin-top:12px;font-size:13px"></div>
+  <hr style="margin:16px 0;opacity:.3">
+  <h2>💳 Pedidos Cash-In Pendentes</h2>
+  <div id="listaCashInAdmin"></div>
+  <button onclick="carregarAdmin()" style="background:#16a34a;margin-top:10px">🔄 ATUALIZAR PEDIDOS</button>
+</div>
+</div>
+
+<!-- ABA GERAR -->
+<div id="aba-gerar" class="aba">
+<div class="card">
+<h2>🎫 Gerar Licença Nova</h2>
+<label>Nome da Loja (sem espaço, ex: boutiqueana)</label>
+<input id="nomeLoja">
+<label>Dias da Licença</label>
+<select id="diasLic"><option value="7">7 dias - Teste</option><option value="30">30 dias - Mensal</option><option value="90">90 dias - Trimestral</option><option value="365">365 dias - Anual</option></select>
+<label>Preço Cobrado (Kz)</label>
+<input id="precoLic" type="number">
+<label>Telefone da Loja</label>
+<input id="telLoja">
+<label>Data de Fim</label>
+<input id="dataFim" type="date">
+<button class="orange" onclick="gerarLicenca()">GERAR LICENÇA</button>
+<div id="chaveGerada" class="chave" style="display:none"></div>
+<button id="btnCopiar" class="green" style="display:none" onclick="copiarChave()">📋 COPIAR CHAVE</button>
+<div id="msgGerar" class="msg ok"></div>
+</div>
+</div>
+
+<!-- ABA LICENÇAS -->
+<div id="aba-licencas" class="aba">
+<div class="card">
+<h2>📋 Licenças Geradas</h2>
+<table><thead><tr><th>Loja</th><th>Dias</th><th>Preço</th><th>Telefone</th><th>Até</th><th>Chave</th><th></th></tr></thead><tbody id="listaLic"></tbody></table>
+<button class="sec" onclick="limparLic()">🗑️ Limpar Lista</button>
+</div>
+</div>
+
+<!-- ABA COLABORADOR / DEFINIÇÕES -->
+<div id="aba-colaborador" class="aba">
+<div id="areaDono" class="card" style="display:none">
+<h2>⚙️ Só o Dono - Gerir Colaborador</h2>
+<p class="small">O colaborador entra com este código. Muda quando quiseres.</p>
+<label>Código do Colaborador (6 dígitos)</label>
+<input id="novoColab" type="password" inputmode="numeric" maxlength="6" placeholder="Ex: 112233">
+<button onclick="mudarColab()">GUARDAR NOVO CÓDIGO DO COLABORADOR</button>
+<p id="msgColab" class="msg ok"></p>
+<p class="small">Código atual do colaborador: <b id="colabAtual"></b> - só tu vês isto</p>
+</div>
+<div class="card" id="cardColabInfo">
+<h2>👤 Colaborador</h2>
+<p class="small">Se és colaborador, podes gerar licenças. Só o dono vê e muda o código.</p>
+</div>
+</div>
+
+</div>
+
+<script>
+var CODIGO_MAE='460897';
+function getColab(){ return localStorage.getItem('kasha_colab') || '112233'; }
+var chaveAtual=''; var papel='';
+function abrirAba(nome, btn){
+  document.querySelectorAll('#menuMosaico button').forEach(b=>b.classList.remove('ativo'));
+  if(btn) btn.classList.add('ativo');
+  document.querySelectorAll('.aba').forEach(a=>a.classList.remove('ativa'));
+  var aba = document.getElementById('aba-'+nome);
+  if(aba) aba.classList.add('ativa');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function entrarAdmin(){
+  var d=document.getElementById('pinAdmin').value.trim();
+  if(d===CODIGO_MAE){ papel='DONO'; localStorage.setItem('kasha_admin_papel','DONO'); mostrarConteudo(); }
+  else if(d===getColab()){ papel='COLABORADOR'; localStorage.setItem('kasha_admin_papel','COLABORADOR'); mostrarConteudo(); }
+  else document.getElementById('msgTrava').innerText='❌ Código errado!';
+}
+function mostrarConteudo(){
+  document.getElementById('telaTrava').style.display='none';
+  document.getElementById('conteudoAdmin').style.display='block';
+  document.getElementById('topoAdmin').classList.add('visivel');
+  document.getElementById('menuMosaico').classList.add('visivel');
+  var p=localStorage.getItem('kasha_admin_papel');
+  if(p==='DONO'){
+    document.getElementById('badgePapel').innerText='DONO 👑';
+    document.getElementById('badgePapel').className='badge badge-dono';
+    document.getElementById('nomePapel').innerText='- Tens acesso total';
+    document.getElementById('areaDono').style.display='block';
+    document.getElementById('colabAtual').innerText=getColab();
+    document.getElementById('novoColab').value=getColab();
+  } else {
+    document.getElementById('badgePapel').innerText='COLABORADOR 🤝';
+    document.getElementById('badgePapel').className='badge badge-colab';
+    document.getElementById('nomePapel').innerText='- Podes gerar licenças';
+    document.getElementById('areaDono').style.display='none';
+  }
+  carregarLista(); carregarAdmin();
+}
+function sairAdmin(){ localStorage.removeItem('kasha_admin_papel'); location.reload(); }
+function mudarColab(){
+  var n=document.getElementById('novoColab').value.trim();
+  if(n.length!==6){ document.getElementById('msgColab').innerText='Tem que ter 6 dígitos!'; return; }
+  localStorage.setItem('kasha_colab', n);
+  document.getElementById('colabAtual').innerText=n;
+  document.getElementById('msgColab').innerText='✅ Código do colaborador mudado para '+n;
+}
+function gerarCodigo(){var c='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';var s='';for(var i=0;i<4;i++)s+=c.charAt(Math.floor(Math.random()*c.length));return s;}
+function gerarLicenca(){
+  var nome=document.getElementById('nomeLoja').value.trim().toUpperCase().replace(/\s+/g,'_');
+  var dias=document.getElementById('diasLic').value;
+  var preco=document.getElementById('precoLic').value;
+  var tel=document.getElementById('telLoja').value.trim();
+  var data=document.getElementById('dataFim').value;
+  if(!nome){document.getElementById('msgGerar').innerText='Mete o nome da loja!';return;}
+  if(!data){document.getElementById('msgGerar').innerText='Escolhe a data de fim!';return;}
+  var partes=data.split('-');
+  var chave=nome+'-'+dias+'-'+partes[0]+'-'+partes[1]+'-'+partes[2]+'-'+gerarCodigo();
+  chaveAtual=chave;
+  document.getElementById('chaveGerada').style.display='block';
+  document.getElementById('chaveGerada').innerText=chave;
+  document.getElementById('btnCopiar').style.display='block';
+  document.getElementById('msgGerar').innerText='✅ Licença gerada! Quem gerou: '+localStorage.getItem('kasha_admin_papel');
+  var lista=JSON.parse(localStorage.getItem('kasha_licencas_admin')||'[]');
+  lista.unshift({loja:nome,dias:dias,preco:preco,tel:tel,ate:data,chave:chave,quem:localStorage.getItem('kasha_admin_papel')});
+  localStorage.setItem('kasha_licencas_admin',JSON.stringify(lista));
+  carregarLista();
+}
+function copiarTexto(t){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');alert('✅ Copiado!');}catch(e){prompt('Copia manualmente:',t);}document.body.removeChild(ta);}
+function copiarChave(){if(!chaveAtual) return; copiarTexto(chaveAtual);}
+function carregarLista(){
+  var lista=JSON.parse(localStorage.getItem('kasha_licencas_admin')||'[]');
+  var html='';
+  for(var i=0;i<lista.length;i++){
+    html+='<tr><td>'+lista[i].loja+'</td><td>'+lista[i].dias+'</td><td>'+(lista[i].preco||'-')+'</td><td>'+(lista[i].tel||'-')+'</td><td>'+lista[i].ate+'</td><td style="word-break:break-all">'+lista[i].chave+'</td><td><button class="sec" onclick="copiarLista('+i+')">Copiar</button></td></tr>';
+  }
+  document.getElementById('listaLic').innerHTML=html||'<tr><td colspan="7">Nenhuma licença ainda</td></tr>';
+}
+function copiarLista(i){var lista=JSON.parse(localStorage.getItem('kasha_licencas_admin')||'[]'); copiarTexto(lista[i].chave);}
+function limparLic(){ if(confirm('Apagar toda a lista?')){ localStorage.removeItem('kasha_licencas_admin'); carregarLista(); } }
+function verTaxas(){
+  var t = parseFloat(localStorage.getItem('kasha_taxas_total') || '0');
+  document.getElementById('totalTaxasDono').innerText = t.toLocaleString('pt-PT') + ' Kz';
+  var lista = JSON.parse(localStorage.getItem('kasha_taxas_lista') || '[]');
+  var h = '';
+  for(var i=0;i<lista.length && i<10;i++){ h += '<div style="border-bottom:1px solid rgba(255,255,255,.2);padding:6px 0">+' + lista[i].taxa + ' Kz - Envio de ' + lista[i].valor + ' Kz para ' + lista[i].para + ' - ' + lista[i].data + '</div>'; }
+  document.getElementById('listaTaxas').innerHTML = h || 'Ainda sem taxas.';
+}
+function carregarAdmin(){
+  verTaxas();
+  var lista = JSON.parse(localStorage.getItem('kasha_cashin_pedidos') || '[]');
+  var el = document.getElementById('listaCashInAdmin');
+  if(!el) return;
+  if(lista.length===0){ el.innerHTML='<p>Sem pedidos.</p>'; return; }
+  var h='';
+  for(var i=0;i<lista.length;i++){
+    h += '<div style="background:#fff;color:#000;border-radius:12px;padding:12px;margin:8px 0">' +
+    '<b>' + lista[i].valor.toLocaleString('pt-PT') + ' Kz</b> - Ref: ' + lista[i].ref + '<br>' +
+    'De: ' + lista[i].numero + ' - ' + lista[i].data + '<br>Status: ' + lista[i].status + '<br>' +
+    (lista[i].status==='PENDENTE' ? '<button onclick="aprovarCashIn('+i+')" style="background:#16a34a;color:#fff;padding:10px;border-radius:10px;border:none;font-weight:900;margin-top:6px;width:100%">✅ APROVAR E CREDITAR</button>' : '') + '</div>';
+  }
+  el.innerHTML=h;
+}
+function aprovarCashIn(i){
+  var lista = JSON.parse(localStorage.getItem('kasha_cashin_pedidos') || '[]');
+  var pedido = lista[i]; if(!pedido) return;
+  if(!confirm('Aprovar ' + pedido.valor + ' Kz para ' + pedido.numero + ' Ref ' + pedido.ref + ' ? Confirma que viste o pagamento no Multicaixa Express.')) return;
+  var saldo = parseFloat(localStorage.getItem('kasha_saldo') || '0');
+  localStorage.setItem('kasha_saldo', saldo + pedido.valor);
+  localStorage.setItem('kasha_carteira', saldo + pedido.valor);
+  lista[i].status = 'APROVADO';
+  localStorage.setItem('kasha_cashin_pedidos', JSON.stringify(lista));
+  alert('✅ Aprovado! Saldo do cliente agora: ' + (saldo + pedido.valor).toLocaleString('pt-PT') + ' Kz');
+  carregarAdmin();
+}
+if(localStorage.getItem('kasha_admin_papel')){ mostrarConteudo(); }
+var d=new Date(); d.setDate(d.getDate()+7);
+document.getElementById('dataFim').value=d.toISOString().split('T')[0];
+</script>
+<!-- ===== CORRIGIR ABAS - CLIQUE FORÇADO ===== -->
+<script>
+// Apaga a função antiga e cria uma nova que mexe direto no display
+function abrirAba(nome, btn){
+  // 1. Pinta o botão clicado de laranja
+  document.querySelectorAll('#menuMosaico button').forEach(function(b){
+    b.classList.remove('ativo');
+    b.style.background = '#fff';
+    b.style.color = '#0a2540';
+  });
+  if(btn){
+    btn.classList.add('ativo');
+    btn.style.background = '#f97316';
+    btn.style.color = '#fff';
+  }
+  // 2. Esconde TODAS as abas à força
+  ['taxas','gerar','licencas','colaborador'].forEach(function(id){
+    var aba = document.getElementById('aba-'+id);
+    if(aba){ aba.style.display = 'none'; aba.classList.remove('ativa'); }
+  });
+  // 3. Mostra só a clicada
+  var mostrar = document.getElementById('aba-'+nome);
+  if(mostrar){ mostrar.style.display = 'block'; mostrar.classList.add('ativa'); }
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// Liga os botões outra vez, mesmo se o onclick falhou
+setTimeout(function(){
+  var mapa = ['taxas','gerar','licencas','colaborador'];
+  var botoes = document.querySelectorAll('#menuMosaico button');
+  botoes.forEach(function(b, i){
+    b.onclick = function(){ abrirAba(mapa[i], b); };
+  });
+  // Garante que começa só com Taxas
+  abrirAba('taxas', botoes[0]);
+}, 500);
+// ===== ADMIN - RESOLVER BURLA =====
+function resolverDisputa(id, paraQuem){
+  var ordens=JSON.parse(localStorage.getItem('kasha_p2p_ordens')||'[]');
+  for(var i=0;i<ordens.length;i++){
+    if(ordens[i].id===id){
+      if(paraQuem==='vitima'){
+        // Devolve ao cliente burlado
+        ordens[i].estado='DEVOLVIDO';
+        var cong=parseFloat(localStorage.getItem('kasha_congelado')||'0');
+        localStorage.setItem('kasha_congelado', Math.max(0, cong - ordens[i].valor));
+        var saldo=parseFloat(localStorage.getItem('kasha_saldo')||'0');
+        localStorage.setItem('kasha_saldo', saldo + ordens[i].valor);
+        alert('✅ '+ordens[i].valor+' Kz devolvido à vítima!');
+      } else {
+        // Dá ao vendedor, não foi burla
+        ordens[i].estado='LIBERADO';
+        alert('✅ Liberado para o vendedor!');
+      }
+    }
+  }
+  localStorage.setItem('kasha_p2p_ordens', JSON.stringify(ordens));
+  location.reload();
+}
+function bloquearUtilizador(numero){
+  var lista=JSON.parse(localStorage.getItem('kasha_bloqueados')||'[]');
+  if(!lista.includes(numero)) lista.push(numero);
+  localStorage.setItem('kasha_bloqueados', JSON.stringify(lista));
+  alert('🚫 '+numero+' BLOQUEADO! Ele não consegue mais enviar nem receber.');
+}
+function mostrarDisputasAdmin(){
+  var ordens=JSON.parse(localStorage.getItem('kasha_p2p_ordens')||'[]');
+  var html='';
+  for(var i=0;i<ordens.length;i++){
+    var o=ordens[i];
+    if(o.estado==='DISPUTA' || o.estado==='CONGELADO'){
+      html+='<div style="border:1px solid #eee;padding:10px;border-radius:10px;margin:8px 0"><b>'+o.id+'</b><br>'+o.valor+' Kz - De: '+o.de+' Para: '+o.para+'<br>Estado: '+o.estado+'<br><button onclick="resolverDisputa(\''+o.id+'\',\'vitima\')" style="background:#16a34a">✅ Devolver à Vítima</button><button onclick="resolverDisputa(\''+o.id+'\',\'vendedor\')" style="background:#2563eb">Liberar p/ Vendedor</button><button onclick="bloquearUtilizador(\''+o.para+'\')" style="background:#dc2626">🚫 Bloquear '+o.para+'</button></div>';
+    }
+  }
+  var el=document.getElementById('listaDisputasAdmin');
+  if(el) el.innerHTML=html||'Sem disputas.';
+}
+mostrarDisputasAdmin();
+</script>
+<!-- ===== FIM CORRIGIR ABAS ===== -->
+<div style="background:#fff;border-radius:14px;padding:14px;margin:12px">
+  <h3>⚠️ Disputas P2P - Resolver Burla</h3>
+  <div id="listaDisputasAdmin">A carregar..</div>
+</body>
+</html>

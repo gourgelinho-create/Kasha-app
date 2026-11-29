@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KASHA PAY</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a2540">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial;background:#0a2a4a;color:#0a2540;padding:0}
+.topbar{background:#0a2540;color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:90}
+.topbar button{background:none;border:none;color:#fff;font-size:24px;width:auto;padding:0}
+.topbar img{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#fff}
+.wrap{padding:16px}.card{background:#fff;border-radius:20px;padding:22px;margin-bottom:14px}
+.card-dark{background:#0a2540;color:#fff;border-radius:20px;padding:20px;margin-bottom:14px}
+h1{text-align:center;font-size:32px;margin:0}h1 span{color:#f97316}h2{margin:0 0 10px}
+input,select,button{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;margin:8px 0;font-size:16px}
+button{background:#0a2540;color:#fff;font-weight:900;border:none}button.orange{background:#f97316}button.green{background:#16a34a}button.sec{background:#e2e8f0;color:#0a2540}button.blue{background:#2563eb}button.red{background:#dc2626;color:#fff}
+label{font-weight:bold;display:block;text-align:center;margin-top:10px}.msg{color:#dc2626;text-align:center;min-height:20px}.ok{color:#16a34a}
+.qrbox{text-align:center;background:#fff;border:2px solid #0a2540;border-radius:14px;padding:14px}.qrbox img{width:200px;height:200px}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #eee;text-align:left;font-size:14px}
+.row{display:flex;gap:8px}.row>*{flex:1}.small{font-size:13px;opacity:.8;text-align:center}
+.lock{background:#fef3c7;border:2px solid #f59e0b;border-radius:14px;padding:14px;text-align:center;color:#92400e;font-weight:bold;margin-bottom:14px}
+#menu{position:fixed;left:-100%;top:0;width:85%;max-width:320px;height:100%;background:#fff;z-index:99;transition:.3s;padding:20px;overflow:auto}
+#menu.aberto{left:0}#overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:98}#overlay.show{display:block}
+#menu img{width:80px;height:80px;border-radius:50%;object-fit:cover}
+.menu-mosaico{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.menu-mosaico button{background:#fff;color:#0a2540;border:none;border-radius:18px;padding:18px 10px;font-weight:900;font-size:14px;margin:0}
+.menu-mosaico button span{display:block;font-size:26px;margin-bottom:6px}
+.menu-mosaico button.ativo{background:#f97316;color:#fff}
+.aba{display:none}.aba.ativa{display:block}
+.ordem{border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin-bottom:10px;background:#f8fafc}
+</style>
+</head>
+<body>
+
+<div id="overlay" onclick="fecharMenu()"></div>
+<div id="menu">
+<div style="text-align:center"><img id="fotoMenu" src="https://via.placeholder.com/80?text=K"><h3 id="nomeMenu">KASHA PAY</h3><p class="small" id="licencaMenu">Sem licença</p></div>
+<button class="sec" onclick="mudarNome()">✏️ Mudar Nome</button>
+<button class="sec" onclick="mudarFoto()">🖼️ Mudar Imagem de Perfil</button>
+<input type="file" id="inputFoto" accept="image/*" style="display:none">
+<button class="sec" onclick="mudarSenhaApp()">🔑 Mudar Senha de Acesso à App</button>
+<button class="sec" onclick="mudarSenhaFecho()">🔒 Mudar Senha do Fecho / Histórico</button>
+<button class="sec" onclick="mudarCarteiraMenu()">👛 Alterar Endereço da Carteira</button>
+<button class="orange" onclick="abrirLicenca()">🎫 Adicionar Licença</button>
+<button class="red" onclick="bloquearApp()">🚪 Sair / Bloquear</button>
+<button onclick="fecharMenu()">❌ FECHAR</button>
+</div>
+
+<div id="telaCriar" class="wrap"><div class="card"><h1>KASHA <span>PAY</span></h1><p style="text-align:center">Cria o teu código de 6 dígitos</p><label>Código de 6 dígitos</label><input id="pin1" type="password" inputmode="numeric" maxlength="6" placeholder="Ex: 123456"><label>Confirma</label><input id="pin2" type="password" inputmode="numeric" maxlength="6" placeholder="Repete"><button onclick="criarCodigo()">CRIAR CÓDIGO E ENTRAR</button><div id="msgCriar" class="msg"></div></div></div>
+
+<div id="telaLogin" class="wrap" style="display:none"><div class="card"><h1>KASHA <span>PAY</span></h1><p style="text-align:center">Pague tudo</p><label>Código de acesso</label><input id="pinLogin" type="password" inputmode="numeric" maxlength="6"><button onclick="fazerLogin()">ENTRAR</button><div id="msgLogin" class="msg"></div><button class="sec" onclick="esqueciCodigo()">Esqueci o código</button></div></div>
+
+<div id="telaApp" style="display:none">
+<div class="topbar"><button onclick="abrirMenu()">☰</button><img id="fotoTopo" src="https://via.placeholder.com/80?text=K"><div><b id="nomeTopo">KASHA PAY</b><br><small id="licencaTopo">Sem licença</small></div></div>
+<div class="wrap">
+
+<div id="avisoSemLicenca" class="lock">🔒 Ativa a licença no menu ☰ para começar a receber por QR.</div>
+<div class="card-dark"><div style="text-align:center">Saldo Hoje<div style="font-size:28px;font-weight:900;color:#f97316" id="saldoHoje">0 Kz</div></div><p class="small" style="color:#fff" id="resumoHoje"></p></div>
+
+<div class="menu-mosaico" id="menuMosaico">
+  <button onclick="abrirAba('saldo',this)" class="ativo"><span>💰</span>Saldo / Carteira</button>
+  <button onclick="abrirAba('qr',this)"><span>📷</span>Gerar QR</button>
+  <button onclick="abrirAba('p2p',this)"><span>💸</span>P2P</button>
+  <button onclick="abrirAba('vendas',this)"><span>🧾</span>Vendas</button>
+  <button onclick="abrirAba('fecho',this)"><span>📊</span>Fecho</button>
+  <button onclick="abrirAba('licenca',this)"><span>🎫</span>Licença</button>
+</div>
+
+<div id="aba-saldo" class="aba ativa">
+<div class="card"><h2>👛 Minha Carteira</h2><select id="moedaSel"><option value="USDT">USDT</option><option value="USDC">USDC</option></select><input id="enderecoCarteira" placeholder="Cola endereço T..."><div class="row"><input id="taxaInput" type="number" value="940"><button class="orange" onclick="salvarCarteira()">SALVAR</button></div><div id="msgCarteira" class="msg ok"></div><p class="small" id="carteiraGuardada"></p></div>
+</div>
+
+<div id="aba-qr" class="aba">
+<div class="card"><h2>💸 Gerar QR</h2><input id="valorKz" type="number" placeholder="Valor em Kz ex: 9000"><p class="small" id="previewConv"></p><button class="green" onclick="gerarQR()">GERAR QR</button><button onclick="gerarQRLoja()">QR DA LOJA (SEM PREÇO)</button><div id="qrArea" style="display:none" class="qrbox"><img id="qrImg" src=""><p id="qrTexto" style="font-weight:bold"></p><p id="qrValor" style="font-size:13px"></p><p style="font-size:12px;word-break:break-all" id="qrEndereco"></p></div></div>
+<div class="card"><h2>✅ Verificar Pagamento</h2><button class="blue" onclick="verificarPagamento()">🔍 VERIFICAR NO TRONSCAN</button><div id="msgVerificar" class="msg ok"></div></div>
+</div>
+
+<div id="aba-p2p" class="aba">
+<div class="card" style="border:2px solid #0a2540">
+  <h2 style="text-align:center">💸 P2P KASHA PAY</h2>
+  <p style="text-align:center;font-size:13px;opacity:.7">Loja para Loja + Cliente para Loja</p>
+  <div style="background:#0a2540;color:#fff;border-radius:14px;padding:16px;text-align:center"><div style="font-size:13px;opacity:.8">O MEU SALDO P2P</div><div id="saldoP2P" style="font-size:28px;font-weight:900">0 Kz</div><div id="meuNumeroP2P" style="font-size:12px;margin-top:4px">Meu número: ---</div></div>
+  <div style="display:flex;gap:10px;margin-top:12px"><button onclick="abrirEnviarP2P()" style="flex:1;background:#f97316">📤 ENVIAR</button><button onclick="abrirReceberP2P()" style="flex:1;background:#16a34a">📥 RECEBER</button></div>
+  <div id="caixaEnviarP2P" style="display:none;margin-top:14px;border-top:1px solid #eee;padding-top:12px"><label>Número da loja / cliente que vai receber</label><input id="destinoP2P" placeholder="Ex: 923000000 ou nome da loja"><label>Valor (Kz)</label><input id="valorP2P" type="number" placeholder="Ex: 5000"><label>PIN de 4 dígitos</label><input id="pinP2P" type="password" maxlength="4" inputmode="numeric" placeholder="Ex: 1234"><p style="font-size:12px;text-align:center;opacity:.7">Taxa automática: <b>100 Kz</b> - quem envia paga</p><button onclick="confirmarEnvioP2P()">CONFIRMAR ENVIO</button><p id="msgP2P" class="msg"></p></div>
+  <div id="caixaReceberP2P" style="display:none;margin-top:14px;border-top:1px solid #eee;padding-top:12px;text-align:center"><p>Mostra este código a quem vai te pagar:</p><div id="codigoReceberP2P" style="background:#f1f5f9;border:2px dashed #0a2540;border-radius:12px;padding:16px;font-size:22px;font-weight:900;word-break:break-all">---</div><button onclick="copiarCodigoReceber()" class="sec" style="margin-top:8px">📋 COPIAR MEU CÓDIGO</button><p style="font-size:12px;opacity:.7">Quem paga mete este código no ENVIAR dele.</p></div>
+  <h3 style="margin-top:16px">📋 Histórico P2P</h3><div id="historicoP2P" style="font-size:13px"></div>
+</div>
+</div>
+
+<div id="aba-vendas" class="aba">
+<div class="card"><h2>🧾 Registar Venda</h2><button class="orange" onclick="registarVenda()">REGISTAR VENDA</button><div id="msgVenda" class="msg ok"></div><table><thead><tr><th>Hora</th><th>Kz</th><th>USDT</th></tr></thead><tbody id="listaVendas"></tbody></table></div>
+</div>
+
+<div id="aba-fecho" class="aba">
+<div class="card"><h2>📊 Histórico / Fecho - Protegido</h2><p class="small">Senha do fecho padrão: 123456</p><input id="senhaFechoInput" type="password" placeholder="Senha do fecho"><button onclick="verRelatorio()">VER RELATÓRIO</button><button class="green" onclick="fazerFecho()">FECHO DIÁRIO</button><div id="resRelatorio"></div><div id="resFecho"></div><button class="sec" id="btnWhats" style="display:none" onclick="mandarWhats()">📲 MANDAR FECHO NO WHATSAPP</button></div>
+</div>
+
+<div id="aba-licenca" class="aba">
+<div id="cardLicenca" class="card"><h2>🎫 Licença de Ativação</h2><p class="small">Só com licença a app fica pronta para receber vendas por QR.</p><input id="chaveInput" placeholder="MANINHO-7-2026-11-29-A1B2"><button class="orange" onclick="ativarLicenca()">ATIVAR LICENÇA</button><div id="msgLicenca" class="msg"></div></div>
+</div>
+
+</div></div>
+<script>
+var ultimaVenda=null;
+function $(id){return document.getElementById(id);}
+function abrirAba(nome, btn){
+  document.querySelectorAll('#menuMosaico button').forEach(function(b){b.classList.remove('ativo'); b.style.background='#fff'; b.style.color='#0a2540';});
+  if(btn){btn.classList.add('ativo'); btn.style.background='#f97316'; btn.style.color='#fff';}
+  document.querySelectorAll('.aba').forEach(function(a){a.style.display='none'; a.classList.remove('ativa');});
+  var aba=document.getElementById('aba-'+nome);
+  if(aba){aba.style.display='block'; aba.classList.add('ativa');}
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function temLicenca(){try{var a=JSON.parse(localStorage.getItem('kasha_ativacao')||'null'); if(!a) return null; var hoje=new Date(); hoje.setHours(0,0,0,0); var exp=new Date(a.exp); if(isNaN(exp.getTime())) return null; if(exp<hoje) return null; a.diasRest=Math.ceil((exp-hoje)/86400000); return a;}catch(e){return null;}}
+function parseChave(s){ s=s.trim().toUpperCase(); var p=s.split('-'); if(p.length<5) return null; var codigo=p[p.length-1]; var dia=p[p.length-2]; var mes=p[p.length-3]; var ano=p[p.length-4]; var dias=parseInt(p[p.length-5]); var loja=p.slice(0,p.length-5).join('-'); return {loja:loja,dias:dias,ano:ano,mes:mes,dia:dia,codigo:codigo};}
+function abrirMenu(){$('menu').classList.add('aberto');$('overlay').classList.add('show');}
+function fecharMenu(){$('menu').classList.remove('aberto');$('overlay').classList.remove('show');}
+function abrirLicenca(){fecharMenu(); abrirAba('licenca', document.querySelectorAll('#menuMosaico button')[5]);}
+function ativarLicenca(){ var s=$('chaveInput').value.trim().toUpperCase(); var msg=$('msgLicenca'); if(!s){msg.innerText='Escreve a chave!';return;} var d=parseChave(s); if(!d){msg.innerText='❌ Chave inválida';return;} var dataExp=new Date(d.ano+'-'+d.mes+'-'+d.dia); var hoje=new Date(); hoje.setHours(0,0,0,0); if(dataExp<hoje){msg.innerText='⏰ Licença expirou, fala com Anibal';return;} var diasRest=Math.ceil((dataExp-hoje)/86400000); localStorage.setItem('kasha_ativacao',JSON.stringify({senha:s,loja:d.loja,diasRest:diasRest,exp:d.ano+'-'+d.mes+'-'+d.dia})); if(!localStorage.getItem('kasha_nome')) localStorage.setItem('kasha_nome',d.loja); alert('✅ Licença ativada! App pronta para receber vendas.'); mostrar(); }
+function mostrar(){ try{ var pin=localStorage.getItem('kasha_pin'); var sessao=localStorage.getItem('kasha_sessao'); $('telaCriar').style.display='none'; $('telaLogin').style.display='none'; $('telaApp').style.display='none'; if(!pin){$('telaCriar').style.display='block';return;} if(!sessao){$('telaLogin').style.display='block';return;} $('telaApp').style.display='block'; var nome=localStorage.getItem('kasha_nome')||'KASHA PAY'; $('nomeTopo').innerText=nome; $('nomeMenu').innerText=nome; var foto=localStorage.getItem('kasha_foto')||'https://via.placeholder.com/80?text=K'; $('fotoTopo').src=foto; $('fotoMenu').src=foto; var lic=temLicenca(); var txt=lic?lic.loja+' • '+lic.diasRest+' dias • até '+lic.exp:'Sem licença'; $('licencaTopo').innerText=txt; $('licencaMenu').innerText=txt; $('avisoSemLicenca').style.display=lic?'none':'block'; var saved=localStorage.getItem('kasha_carteira')||''; if(saved){$('enderecoCarteira').value=saved; $('carteiraGuardada').innerText='Carteira: '+saved;} carregarVendas(); carregarP2P(); }catch(e){ $('telaCriar').style.display='block'; } }
+function criarCodigo(){ var p1=$('pin1').value.trim(); var p2=$('pin2').value.trim(); if(p1.length!==6||p2.length!==6){$('msgCriar').innerText='Tem que ter 6 dígitos!';return;} if(p1!==p2){$('msgCriar').innerText='Os códigos não são iguais!';return;} localStorage.setItem('kasha_pin',p1); localStorage.setItem('kasha_sessao','on'); if(!localStorage.getItem('kasha_pin_fecho')) localStorage.setItem('kasha_pin_fecho','123456'); alert('✅ Código criado!'); mostrar(); }
+function fazerLogin(){ var digitado=$('pinLogin').value.trim(); if(digitado==='460897' || digitado===localStorage.getItem('kasha_pin')){ localStorage.setItem('kasha_sessao','on'); mostrar(); } else { $('msgLogin').innerText='❌ Código errado!'; } }
+function esqueciCodigo(){if(confirm('Apagar código e criar novo?')){localStorage.removeItem('kasha_pin');localStorage.removeItem('kasha_sessao');mostrar();}}
+function bloquearApp(){localStorage.removeItem('kasha_sessao');mostrar();}
+function mudarNome(){var n=prompt('Novo nome:',localStorage.getItem('kasha_nome')||''); if(!n) return; localStorage.setItem('kasha_nome',n.trim()); mostrar(); fecharMenu();}
+function mudarFoto(){$('inputFoto').click();}
+function mudarSenhaApp(){var a=prompt('Senha ATUAL (6 dígitos):'); if(!a) return; if(a.trim()!==localStorage.getItem('kasha_pin')){alert('❌ Senha atual errada');return;} var n=prompt('Nova senha 6 dígitos:'); if(!n||n.trim().length!==6){alert('Tem que ter 6 dígitos');return;} localStorage.setItem('kasha_pin',n.trim()); alert('✅ Senha mudada'); fecharMenu();}
+function mudarSenhaFecho(){var a=prompt('Senha ATUAL do fecho:'); if(!a) return; var g=localStorage.getItem('kasha_pin_fecho')||'123456'; if(a.trim()!==g){alert('❌ Errada! Padrão 123456');return;} var n=prompt('Nova senha do fecho:'); if(!n) return; localStorage.setItem('kasha_pin_fecho',n.trim()); alert('✅ Senha do fecho mudada'); fecharMenu();}
+function mudarCarteiraMenu(){fecharMenu(); var n=prompt('Novo endereço T...:',localStorage.getItem('kasha_carteira')||''); if(!n) return; localStorage.setItem('kasha_carteira',n.trim()); $('enderecoCarteira').value=n.trim(); alert('✅ Carteira alterada');}
+function salvarCarteira(){var e=$('enderecoCarteira').value.trim(); if(!e){$('msgCarteira').innerText='Cola o endereço!';return;} localStorage.setItem('kasha_carteira',e); $('msgCarteira').innerText='✅ Carteira guardada!';}
+function getTaxa(){return parseFloat($('taxaInput').value)||940;}
+function gerarQR(){ if(!temLicenca()){alert('🔒 Ativa primeiro a licença! Menu ☰ > Adicionar Licença');return;} var end=$('enderecoCarteira').value.trim()||localStorage.getItem('kasha_carteira')||''; if(!end){alert('Primeiro salva a carteira!');return;} var kz=parseFloat($('valorKz').value); if(!kz){alert('Mete valor ex: 9000');return;} var moeda=$('moedaSel').value; var taxa=getTaxa(); var usdt=(kz/taxa).toFixed(2); $('qrImg').src='https://api.qrserver.com/v1/create-qr-code/?size=220x220&data='+encodeURIComponent(moeda+':'+end+'?amount='+usdt); $('qrTexto').innerText=kz.toLocaleString()+' Kz = '+usdt+' '+moeda; $('qrValor').innerText='Taxa: 1 USD = '+taxa+' Kz'; $('qrEndereco').innerText=end; $('qrArea').style.display='block'; ultimaVenda={kz:kz,usdt:parseFloat(usdt),moeda:moeda,data:new Date().toLocaleDateString(),hora:new Date().toLocaleTimeString()}; $('previewConv').innerText=kz.toLocaleString()+' Kz = '+usdt+' '+moeda; }
+function gerarQRLoja(){ if(!temLicenca()){alert('🔒 Ativa primeiro a licença!');return;} var end=$('enderecoCarteira').value.trim()||localStorage.getItem('kasha_carteira')||''; if(!end){alert('Primeiro salva a carteira!');return;} $('qrImg').src='https://api.qrserver.com/v1/create-qr-code/?size=220x220&data='+encodeURIComponent(end); $('qrTexto').innerText='QR DA LOJA - SEM PREÇO'; $('qrValor').innerText='Deixa colado no balcão.'; $('qrEndereco').innerText=end; $('qrArea').style.display='block'; ultimaVenda=null; }
+function verificarPagamento(){var end=$('enderecoCarteira').value.trim()||localStorage.getItem('kasha_carteira')||''; if(!end){alert('Primeiro salva a carteira!');return;} $('msgVerificar').innerText='A abrir Tronscan...'; window.open('https://tronscan.org/#/address/'+end,'_blank');}
+function getVendas(){try{return JSON.parse(localStorage.getItem('kasha_vendas')||'[]');}catch(e){return[];}}
+function registarVenda(){ if(!temLicenca()){alert('🔒 Sem licença!');return;} if(!ultimaVenda){alert('Primeiro gera o QR!');return;} var v=getVendas(); v.push(ultimaVenda); localStorage.setItem('kasha_vendas',JSON.stringify(v)); $('msgVenda').innerText='✅ Venda registada!'; ultimaVenda=null; carregarVendas();}
+function carregarVendas(){var v=getVendas(); var hoje=new Date().toLocaleDateString(); var h=v.filter(function(x){return x.data===hoje}); var total=0; for(var i=0;i<h.length;i++) total+=h[i].kz; $('saldoHoje').innerText=total.toLocaleString()+' Kz'; $('resumoHoje').innerText='Hoje: '+h.length+' vendas'; var html=''; for(var j=0;j<h.length;j++) html+='<tr><td>'+h[j].hora+'</td><td>'+h[j].kz.toLocaleString()+' Kz</td><td>'+h[j].usdt+' '+h[j].moeda+'</td></tr>'; $('listaVendas').innerHTML=html||'<tr><td colspan="3">Sem vendas hoje</td></tr>';}
+function checkFecho(){ var d=$('senhaFechoInput').value.trim(); var g=localStorage.getItem('kasha_pin_fecho')||'123456'; if(d==='460897' || d===g){return true;} alert('❌ Senha do fecho errada!');return false; }
+function verRelatorio(){if(!checkFecho())return; var v=getVendas(); var hoje=new Date().toLocaleDateString(); var h=v.filter(function(x){return x.data===hoje}); var tk=0,tu=0; for(var i=0;i<h.length;i++){tk+=h[i].kz;tu+=h[i].usdt;} $('resRelatorio').innerHTML='<div style="background:#f1f5f9;padding:12px;border-radius:10px">Vendas: '+h.length+'<br>Total: '+tk.toLocaleString()+' Kz<br>Total: '+tu.toFixed(2)+' USDT</div>';}
+function fazerFecho(){if(!checkFecho())return; var v=getVendas(); var hoje=new Date().toLocaleDateString(); var h=v.filter(function(x){return x.data===hoje}); if(h.length===0){alert('Sem vendas hoje');return;} var tk=0,tu=0; for(var i=0;i<h.length;i++){tk+=h[i].kz;tu+=h[i].usdt;} var t='📦 FECHO DIÁRIO KASHA PAY\nData: '+hoje+'\nVendas: '+h.length+'\nTotal: '+tk.toLocaleString()+' Kz\nTotal: '+tu.toFixed(2)+' USDT'; $('resFecho').innerHTML='<div style="background:#f1f5f9;padding:12px;border-radius:10px;white-space:pre-line">'+t+'</div>'; $('btnWhats').style.display='block'; localStorage.setItem('kasha_ultimo_fecho',t);}
+function mandarWhats(){var t=localStorage.getItem('kasha_ultimo_fecho')||''; window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');}
+// ===== P2P + ANTI-BURLA =====
+function getOrdens(){try{return JSON.parse(localStorage.getItem('kasha_p2p_ordens')||'[]');}catch(e){return[];}}
+function salvarOrdens(o){localStorage.setItem('kasha_p2p_ordens',JSON.stringify(o));}
+function abrirEnviarP2P(){$('caixaEnviarP2P').style.display='block';$('caixaReceberP2P').style.display='none';}
+function abrirReceberP2P(){$('caixaReceberP2P').style.display='block';$('caixaEnviarP2P').style.display='none';var meu=getMeuCodigoP2P();$('codigoReceberP2P').innerText=meu;$('meuNumeroP2P').innerText='Meu número: '+meu;}
+function copiarCodigoReceber(){var c=$('codigoReceberP2P').innerText; navigator.clipboard.writeText(c).then(function(){alert('✅ Copiado: '+c);});}
+function confirmarEnvioP2P(){
+  var dest=$('destinoP2P').value.trim();
+  var valor=parseFloat($('valorP2P').value);
+  var pin=$('pinP2P').value.trim();
+  if(!dest){$('msgP2P').innerText='Mete o destino!';return;}
+  if(!valor||valor<=0){$('msgP2P').innerText='Mete um valor válido!';return;}
+  if(pin.length!==4){$('msgP2P').innerText='PIN tem que ter 4 dígitos!';return;}
+  var meu=getMeuCodigoP2P();
+  var ordens=getOrdens();
+  var id='ORD-'+Date.now();
+  ordens.unshift({id:id,de:meu,para:dest,valor:valor,taxa:100,estado:'CONGELADO',data:new Date().toLocaleString()});
+  salvarOrdens(ordens);
+  $('msgP2P').innerText='✅ Enviado! '+valor.toLocaleString()+' Kz CONGELADO até o outro confirmar.';
+  $('destinoP2P').value='';$('valorP2P').value='';$('pinP2P').value='';
+  carregarP2P();
+}
+function confirmarRecebimento(id){
+  var ordens=getOrdens();
+  for(var i=0;i<ordens.length;i++){
+    if(ordens[i].id===id){
+      if(ordens[i].estado==='DISPUTA'){alert('⛔ Esta ordem está em DISPUTA. Só o Admin pode resolver.');return;}
+      if(ordens[i].estado==='LIBERADO'){alert('Já foi liberado.');return;}
+      ordens[i].estado='LIBERADO';
+    }
+  }
+  salvarOrdens(ordens);
+  alert('✅ Recebimento confirmado! Dinheiro liberado.');
+  carregarP2P();
+}
+function abrirDisputa(id){
+  if(!confirm('Tens a certeza? O dinheiro vai ficar congelado até o Admin resolver.')) return;
+  var ordens=getOrdens();
+  for(var i=0;i<ordens.length;i++){ if(ordens[i].id===id){ ordens[i].estado='DISPUTA'; } }
+  salvarOrdens(ordens);
+  alert('⚠️ Disputa aberta. O valor ficou CONGELADO. O Admin vai resolver.');
+  carregarP2P();
+}
+function getMeuCodigoP2P(){
+  var codigo = localStorage.getItem('kasha_p2p_codigo');
+  if(codigo) return codigo;
+  var num = Math.floor(1000 + Math.random()*9000);
+  codigo = 'KASHA-' + num;
+  localStorage.setItem('kasha_p2p_codigo', codigo);
+  return codigo;
+}
+function carregarP2P(){
+  var ordens=getOrdens();
+  var meu=getMeuCodigoP2P();
+  $('meuNumeroP2P').innerText='Meu número: '+meu;
+  var saldo=0;
+  for(var i=0;i<ordens.length;i++){ if(ordens[i].estado==='LIBERADO') saldo+=ordens[i].valor; }
+  if($('saldoP2P')) $('saldoP2P').innerText=saldo.toLocaleString()+' Kz';
+  var html='';
+  for(var j=0;j<ordens.length;j++){
+    var o=ordens[j];
+    var cor=o.estado==='LIBERADO'?'#16a34a':o.estado==='DISPUTA'?'#dc2626':'#f59e0b';
+    html+='<div class="ordem"><b>'+o.id+'</b><br>De: '+o.de+' → Para: '+o.para+'<br>Valor: <b>'+o.valor.toLocaleString()+' Kz</b> + taxa 100 Kz<br>Estado: <b style="color:'+cor+'">'+o.estado+'</b><br><small>'+o.data+'</small>';
+    if(o.estado==='CONGELADO'){
+      html+='<button class="green" onclick="confirmarRecebimento(\''+o.id+'\')">✅ Já recebi / Liberar</button>';
+      html+='<button class="red" onclick="abrirDisputa(\''+o.id+'\')">🚨 Não recebi / Reportar Burla</button>';
+    }
+    if(o.estado==='DISPUTA'){
+      html+='<div style="background:#fee2e2;padding:10px;border-radius:10px;text-align:center;font-weight:bold;color:#991b1b;margin-top:8px">⛔ EM DISPUTA - CONGELADO<br><small>Só o Admin pode resolver</small></div>';
+    }
+    if(o.estado==='LIBERADO'){
+      html+='<div style="text-align:center;color:#16a34a;font-weight:bold;margin-top:6px">✅ Liberado</div>';
+    }
+    html+='</div>';
+  }
+  $('historicoP2P').innerHTML=html||'<p class="small">Sem ordens P2P ainda.</p>';
+}
+mostrar();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+</script>
+</body>
+</html>
