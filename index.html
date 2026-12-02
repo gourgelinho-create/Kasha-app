@@ -50,6 +50,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px so
 </div>
 
 <div id="telaCriar" class="wrap"><div class="card"><h1>KASHA <span>PAY</span></h1><p style="text-align:center">Cria o teu código de 6 dígitos</p><label>Código de 6 dígitos</label><input id="pin1" type="password" inputmode="numeric" maxlength="6" placeholder="Ex: 123456"><label>Confirma</label><input id="pin2" type="password" inputmode="numeric" maxlength="6" placeholder="Repete"><button onclick="criarCodigo()">CRIAR CÓDIGO E ENTRAR</button><div id="msgCriar" class="msg"></div></div></div>
+  <button class="sec" onclick="irParaLogin()">JÁ TENHO CONTA - ENTRAR</button>
 
 <div id="telaLogin" class="wrap" style="display:none"><div class="card"><h1>KASHA <span>PAY</span></h1><p style="text-align:center">Pague tudo</p><label>Código de acesso</label><input id="pinLogin" type="password" inputmode="numeric" maxlength="6"><button onclick="fazerLogin()">ENTRAR</button><div id="msgLogin" class="msg"></div><button class="sec" onclick="esqueciCodigo()">Esqueci o código</button></div></div>
 
@@ -220,6 +221,10 @@ function carregarP2P(){
   $('historicoP2P').innerHTML=html||'<p class="small">Sem ordens P2P ainda.</p>';
 }
 mostrar();
+  function irParaLogin(){
+$('telaCriar').style.display='none';
+$('telaLogin').style.display='block';
+  }
 </script>
 <script>
 if ('serviceWorker' in navigator) {
